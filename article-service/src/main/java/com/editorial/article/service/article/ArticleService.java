@@ -202,6 +202,7 @@ public class ArticleService {
 
         foundArticle.setStatus(ArticleStatus.valueOf("PENDING_REVIEW"));
         foundArticle.setRejectionReason("");
+        foundArticle.setModeratedAt(null);
     }
 
     @Transactional(readOnly = true)
@@ -224,11 +225,13 @@ public class ArticleService {
             case APPROVED -> {
                 foundArticle.setStatus(ArticleStatus.valueOf("PUBLISHED"));
                 foundArticle.setPublishedAt(Instant.now());
+                foundArticle.setModeratedAt(Instant.now());
                 foundArticle.setRejectionReason("");
             }
 
             case REJECTED -> {
                 foundArticle.setStatus(ArticleStatus.valueOf("REJECTED"));
+                foundArticle.setModeratedAt(Instant.now());
                 foundArticle.setRejectionReason(rejectionReason);
             }
         }

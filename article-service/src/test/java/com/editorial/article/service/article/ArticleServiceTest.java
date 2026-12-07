@@ -9,6 +9,7 @@ import com.editorial.article.dto.client.UserProfileInfoDto;
 import com.editorial.article.exception.ArticleNotFoundException;
 import com.editorial.article.model.entity.Article;
 import com.editorial.article.model.enums.ArticleStatus;
+import com.editorial.article.model.enums.ModerationDecision;
 import com.editorial.article.repository.ArticleRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +23,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -193,5 +195,49 @@ public class ArticleServiceTest {
         specCaptor.getValue().toPredicate(root, query, cb);
 
         verify(cb).equal(statusPath, ArticleStatus.DRAFT);
+    }
+
+    @Test
+    public void shouldSetModeratedAtAndPublishedAtWhenApproved() {
+        Article article = new Article("Pending", "Content", 10L, ArticleStatus.PENDING_REVIEW);
+        article.setId(5L);
+        article.setRejectionReason("Old reason");
+        when(repository.findByIdForUpdate(5L)).thenReturn(Optional.of(article));
+
+        service.moderateArticle(5L, ModerationDecision.APPROVED, null);
+
+        assertEquals(ArticleStatus.PUBLISHED, article.getStatus());
+        assertNotNull(article.getPublishedAt());
+        assertNotNull(article.getModeratedAt());
+        assertEquals("", article.getRejectionReason());
+    }
+
+    @Test
+    public void shouldSetModeratedAtWithoutPublishedAtWhenRejected() {
+        Article article = new Article("Pending", "Content", 10L, ArticleStatus.PENDING_REVIEW);
+        article.setId(5L);
+        when(repository.findByIdForUpdate(5L)).thenReturn(Optional.of(article));
+
+        service.moderateArticle(5L, ModerationDecision.REJECTED, "Needs sources");
+
+        assertEquals(ArticleStatus.REJECTED, article.getStatus());
+        assertNotNull(article.getModeratedAt());
+        assertNull(article.getPublishedAt());
+        assertEquals("Needs sources", article.getRejectionReason());
+    }
+
+    @Test
+    public void shouldClearModeratedAtAndRejectionReasonOnSubmitForReview() {
+        Article article = new Article("Rejected", "Content", 10L, ArticleStatus.REJECTED);
+        article.setId(5L);
+        article.setModeratedAt(Instant.now());
+        article.setRejectionReason("Old reason");
+        when(repository.findByIdForUpdate(5L)).thenReturn(Optional.of(article));
+
+        service.submitForReview(5L, 10L);
+
+        assertEquals(ArticleStatus.PENDING_REVIEW, article.getStatus());
+        assertNull(article.getModeratedAt());
+        assertEquals("", article.getRejectionReason());
     }
 }

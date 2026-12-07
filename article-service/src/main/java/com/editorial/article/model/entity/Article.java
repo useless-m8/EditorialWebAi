@@ -48,6 +48,9 @@ public class Article {
     @Column(name="cover_object_key", columnDefinition = "text")
     private String coverObjectKey;
 
+    @Column(name = "moderated_at")
+    private Instant moderatedAt;
+
     @PrePersist
     protected void onCreated() {
         if (createdAt == null) {
@@ -113,6 +116,8 @@ public class Article {
         return rejectionReason;
     }
 
+    public Instant getModeratedAt() { return moderatedAt; }
+
     //testing
     public void setId(Long id) {
         this.id = id;
@@ -145,4 +150,6 @@ public class Article {
     public void setCoverObjectKey(String coverObjectKey) {
         this.coverObjectKey = coverObjectKey;
     }
+
+    public void setModeratedAt(Instant moderatedAt) { this.moderatedAt = moderatedAt; }
 }

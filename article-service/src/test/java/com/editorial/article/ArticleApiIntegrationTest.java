@@ -4,8 +4,11 @@ import com.editorial.article.client.UserProfileClient;
 import com.editorial.article.dto.article.CreateArticleRequest;
 import com.editorial.article.dto.client.UserProfileInfoDto;
 import com.editorial.article.model.entity.Article;
+import com.editorial.article.model.entity.Reaction;
 import com.editorial.article.model.enums.ArticleStatus;
+import com.editorial.article.model.enums.ReactionType;
 import com.editorial.article.repository.ArticleRepository;
+import com.editorial.article.repository.ReactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +27,13 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Instant;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -34,6 +41,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -58,6 +66,9 @@ public class ArticleApiIntegrationTest {
     private ArticleRepository articleRepository;
 
     @Autowired
+    private ReactionRepository reactionRepository;
+
+    @Autowired
     private CacheManager cacheManager;
 
     @MockitoBean
@@ -67,6 +78,7 @@ public class ArticleApiIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        reactionRepository.deleteAll();
         articleRepository.deleteAll();
         cacheManager.getCacheNames().forEach(name -> {
             var cache = cacheManager.getCache(name);
@@ -301,5 +313,89 @@ public class ArticleApiIntegrationTest {
                         .header("If-None-Match", etag)
                         .with(userJwt))
                 .andExpect(status().isNotModified());
+    }
+
+    @Test
+    void shouldPersistReactionCreatedAtAndUpdateUpdatedAtOnlyOnTypeChange() throws Exception {
+        Article published = articleRepository.save(new Article("Reaction Timestamps", "Content", 10L, ArticleStatus.PUBLISHED));
+
+        var userJwt = jwt().jwt(builder -> builder.subject("77").claim("role", "USER"))
+                .authorities(new SimpleGrantedAuthority("ROLE_USER"));
+
+        mockMvc.perform(put("/api/articles/" + published.getId() + "/reactions")
+                        .with(userJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reactionType\":\"LIKE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reactionType").value("LIKE"));
+
+        Reaction created = reactionRepository.findByArticleIdAndAuthorAccountId(published.getId(), 77L).orElseThrow();
+        Instant createdAt = created.getCreatedAt();
+        assertNotNull(createdAt);
+        assertNull(created.getUpdatedAt());
+
+        mockMvc.perform(put("/api/articles/" + published.getId() + "/reactions")
+                        .with(userJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reactionType\":\"LIKE\"}"))
+                .andExpect(status().isOk());
+
+        Reaction unchanged = reactionRepository.findByArticleIdAndAuthorAccountId(published.getId(), 77L).orElseThrow();
+        assertEquals(createdAt, unchanged.getCreatedAt());
+        assertNull(unchanged.getUpdatedAt());
+
+        mockMvc.perform(put("/api/articles/" + published.getId() + "/reactions")
+                        .with(userJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reactionType\":\"FIRE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reactionType").value("FIRE"));
+
+        Reaction updated = reactionRepository.findByArticleIdAndAuthorAccountId(published.getId(), 77L).orElseThrow();
+        assertEquals(ReactionType.FIRE, updated.getReactionType());
+        assertEquals(createdAt, updated.getCreatedAt());
+        assertNotNull(updated.getUpdatedAt());
+    }
+
+    @Test
+    void shouldPersistAndResetModeratedAtAcrossModerationLifecycle() throws Exception {
+        Article article = articleRepository.save(new Article("Moderation Lifecycle", "Content", 42L, ArticleStatus.PENDING_REVIEW));
+
+        var authorJwt = jwt().jwt(builder -> builder.subject("42").claim("role", "AUTHOR"))
+                .authorities(new SimpleGrantedAuthority("ROLE_AUTHOR"));
+        var editorJwt = jwt().jwt(builder -> builder.subject("2").claim("role", "EDITOR"))
+                .authorities(new SimpleGrantedAuthority("ROLE_EDITOR"));
+
+        mockMvc.perform(post("/api/editor/articles/" + article.getId() + "/moderate")
+                        .param("decision", "REJECTED")
+                        .with(editorJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rejectionReason\":\"Add references\"}"))
+                .andExpect(status().isNoContent());
+
+        Article rejected = articleRepository.findById(article.getId()).orElseThrow();
+        assertEquals(ArticleStatus.REJECTED, rejected.getStatus());
+        assertNotNull(rejected.getModeratedAt());
+        assertNull(rejected.getPublishedAt());
+        assertEquals("Add references", rejected.getRejectionReason());
+
+        mockMvc.perform(post("/api/articles/" + article.getId() + "/submit")
+                        .with(authorJwt))
+                .andExpect(status().isNoContent());
+
+        Article resubmitted = articleRepository.findById(article.getId()).orElseThrow();
+        assertEquals(ArticleStatus.PENDING_REVIEW, resubmitted.getStatus());
+        assertNull(resubmitted.getModeratedAt());
+        assertEquals("", resubmitted.getRejectionReason());
+
+        mockMvc.perform(post("/api/editor/articles/" + article.getId() + "/moderate")
+                        .param("decision", "APPROVED")
+                        .with(editorJwt))
+                .andExpect(status().isNoContent());
+
+        Article published = articleRepository.findById(article.getId()).orElseThrow();
+        assertEquals(ArticleStatus.PUBLISHED, published.getStatus());
+        assertNotNull(published.getModeratedAt());
+        assertNotNull(published.getPublishedAt());
     }
 }

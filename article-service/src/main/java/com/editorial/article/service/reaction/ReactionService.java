@@ -17,6 +17,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +52,11 @@ public class ReactionService {
         Optional<Reaction> foundReaction = reactionRepository.findByArticleIdAndAuthorAccountId(articleId, authorAccountId);
 
         if (foundReaction.isPresent()) {
-            foundReaction.get().setReactionType(reaction);
+            Reaction existing = foundReaction.get();
+            if (existing.getReactionType() != reaction) {
+                existing.setReactionType(reaction);
+                existing.setUpdatedAt(Instant.now());
+            }
         } else {
             reactionRepository.save(new Reaction(reaction, authorAccountId, foundArticle));
         }

@@ -63,6 +63,21 @@ class ReactionServiceTest {
         service.putReaction(2L, 5L, "DISLIKE");
 
         assertEquals(ReactionType.DISLIKE, existing.getReactionType());
+        assertNotNull(existing.getUpdatedAt());
+        verify(reactionRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldNotSetUpdatedAtWhenPuttingSameReactionType() {
+        Article article = article(ArticleStatus.PUBLISHED);
+        Reaction existing = new Reaction(ReactionType.LIKE, 2L, article);
+        when(articleRepository.findById(5L)).thenReturn(Optional.of(article));
+        when(reactionRepository.findByArticleIdAndAuthorAccountId(5L, 2L)).thenReturn(Optional.of(existing));
+
+        service.putReaction(2L, 5L, "LIKE");
+
+        assertEquals(ReactionType.LIKE, existing.getReactionType());
+        assertNull(existing.getUpdatedAt());
         verify(reactionRepository, never()).save(any());
     }
 
