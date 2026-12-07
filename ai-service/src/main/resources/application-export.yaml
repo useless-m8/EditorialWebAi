@@ -1,0 +1,9 @@
+spring:
+  main:
+    web-application-type: none
+  autoconfigure:
+    exclude: []
+  datasource:
+    url: jdbc:postgresql://localhost:5434/editorial_articles
+    username: editorial
+    password: ${ARTICLE_DB_PASSWORD}

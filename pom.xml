@@ -15,6 +15,7 @@
         <module>gateway-service</module>
         <module>file-service</module>
         <module>mail-service</module>
+        <module>ai-service</module>
     </modules>
     <properties>
         <maven.compiler.source>26</maven.compiler.source>
