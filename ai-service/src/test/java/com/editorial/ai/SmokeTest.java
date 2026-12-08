@@ -1,4 +1,4 @@
-package com.editoral.ai;
+package com.editorial.ai;
 
 import ai.djl.ndarray.NDManager;
 import org.junit.jupiter.api.Test;
