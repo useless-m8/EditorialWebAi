@@ -1,0 +1,43 @@
+{
+  "snapshotTs" : "2026-12-09T20:38:48.168919400Z",
+  "seed" : 42,
+  "splitRatios" : {
+    "train" : 0.7,
+    "val" : 0.15,
+    "test" : 0.15
+  },
+  "totalBeforeDedup" : 400,
+  "duplicatesRemoved" : 0,
+  "totalAfterDedup" : 400,
+  "splits" : {
+    "train" : {
+      "count" : 400,
+      "byDataSource" : {
+        "SYNTHETIC_DEMO" : 400
+      },
+      "byApprovalLabel" : {
+        "0" : 140,
+        "1" : 260
+      },
+      "byEngagementLevel" : {
+        "null" : 140,
+        "LOW" : 90,
+        "MEDIUM" : 104,
+        "HIGH" : 66
+      }
+    },
+    "val" : {
+      "count" : 0,
+      "byDataSource" : { },
+      "byApprovalLabel" : { },
+      "byEngagementLevel" : { }
+    },
+    "test" : {
+      "count" : 0,
+      "byDataSource" : { },
+      "byApprovalLabel" : { },
+      "byEngagementLevel" : { }
+    }
+  },
+  "knownLimitations" : [ "Articles table has no text version history; exported title/content reflect the latest saved version.", "Reactions created before Flyway migration V11 have created_at populated with the migration timestamp.", "SYNTHETIC_DEMO samples (synthetic=true) are restricted strictly to the train split." ]
+}
