@@ -4,7 +4,7 @@ from pathlib import Path
 from datasets import load_dataset
 
 TARGET_COUNT = 15_000
-OUTPUT_PATH = Path(__file__).resolve().parent.parent / "data" / "raw" / "public_corpus.jsonl"
+OUTPUT_PATH = Path(__file__).resolve().parent.parent / "ai-service" / "data" / "raw" / "public_corpus.jsonl"
 
 IMG_MARKDOWN_RE = re.compile(r"!\[[^\]]*\]\([^)]+\)")
 IMG_HTML_RE = re.compile(r"<img\b", re.IGNORECASE)

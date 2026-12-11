@@ -37,7 +37,7 @@ public class ExportRunner implements CommandLineRunner {
         var history = authorHistoryCalculator.calculate(rawRows);
         List<DatasetSample> realSamples = targetLabeler.toDatasetSamples(rawRows, history, snapshotTs);
         List<DatasetSample> publicSamples = publicCorpusAdapter.load(snapshotTs);
-        List<DatasetSample> syntheticSamples = syntheticDemoGenerator.generate(snapshotTs);
+        List<DatasetSample> syntheticSamples = syntheticDemoGenerator.generate(snapshotTs, 5000);
 
         List<DatasetSample> allSamples = new ArrayList<>(
                 realSamples.size() + publicSamples.size() + syntheticSamples.size()

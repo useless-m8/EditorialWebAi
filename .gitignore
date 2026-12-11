@@ -50,3 +50,7 @@ dist/
 **/dist/
 *.tsbuildinfo
 .npm
+
+# Data for AI
+ai-service/data/raw/*.jsonl
+ai-service/data/processed/*.jsonl

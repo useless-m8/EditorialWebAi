@@ -1,43 +1,111 @@
 {
-  "snapshotTs" : "2026-12-09T20:38:48.168919400Z",
+  "schemaVersion" : "1.0",
+  "snapshotTs" : "2026-12-10T17:14:04.774550Z",
   "seed" : 42,
   "splitRatios" : {
+    "test" : 0.15,
     "train" : 0.7,
-    "val" : 0.15,
-    "test" : 0.15
+    "val" : 0.15
   },
-  "totalBeforeDedup" : 400,
-  "duplicatesRemoved" : 0,
-  "totalAfterDedup" : 400,
+  "engagementConfig" : {
+    "weights" : {
+      "w3Comments" : 2.0,
+      "w1Positive" : 1.0,
+      "w2Dislike" : 1.5
+    },
+    "observationWindowHours" : 168,
+    "thresholds" : {
+      "mediumMin" : 5.0,
+      "highMin" : 25.0
+    }
+  },
+  "schema" : {
+    "targetFields" : [ "approvalLabel", "hasApprovalTarget", "engagementScore", "engagementLevel", "hasEngagementTarget" ],
+    "featureFields" : [ "title", "content", "hasCover", "imagesCount", "titleLength", "contentLength", "authorApprovalRate", "newAuthor" ],
+    "metadataFields" : [ "id", "dataSourceType", "synthetic", "textHash", "snapshotTs", "createdAt" ]
+  },
+  "totalBeforeDedup" : 20000,
+  "duplicatesRemoved" : 1,
+  "totalAfterDedup" : 19999,
   "splits" : {
-    "train" : {
-      "count" : 400,
+    "test" : {
+      "count" : 2249,
       "byDataSource" : {
-        "SYNTHETIC_DEMO" : 400
+        "PUBLIC_CORPUS" : 2249
       },
       "byApprovalLabel" : {
-        "0" : 140,
-        "1" : 260
+        "null" : 2249
       },
       "byEngagementLevel" : {
-        "null" : 140,
-        "LOW" : 90,
-        "MEDIUM" : 104,
-        "HIGH" : 66
+        "LOW" : 196,
+        "HIGH" : 1404,
+        "MEDIUM" : 649
+      },
+      "missingTargets" : {
+        "missingApprovalCount" : 2249,
+        "missingEngagementCount" : 0
+      }
+    },
+    "train" : {
+      "count" : 15501,
+      "byDataSource" : {
+        "SYNTHETIC_DEMO" : 4999,
+        "PUBLIC_CORPUS" : 10502
+      },
+      "byApprovalLabel" : {
+        "1" : 3267,
+        "null" : 10502,
+        "0" : 1732
+      },
+      "byEngagementLevel" : {
+        "HIGH" : 7385,
+        "LOW" : 2009,
+        "MEDIUM" : 4375,
+        "null" : 1732
+      },
+      "missingTargets" : {
+        "missingApprovalCount" : 10502,
+        "missingEngagementCount" : 1732
       }
     },
     "val" : {
-      "count" : 0,
-      "byDataSource" : { },
-      "byApprovalLabel" : { },
-      "byEngagementLevel" : { }
-    },
-    "test" : {
-      "count" : 0,
-      "byDataSource" : { },
-      "byApprovalLabel" : { },
-      "byEngagementLevel" : { }
+      "count" : 2249,
+      "byDataSource" : {
+        "PUBLIC_CORPUS" : 2249
+      },
+      "byApprovalLabel" : {
+        "null" : 2249
+      },
+      "byEngagementLevel" : {
+        "HIGH" : 1404,
+        "LOW" : 196,
+        "MEDIUM" : 649
+      },
+      "missingTargets" : {
+        "missingApprovalCount" : 2249,
+        "missingEngagementCount" : 0
+      }
     }
   },
-  "knownLimitations" : [ "Articles table has no text version history; exported title/content reflect the latest saved version.", "Reactions created before Flyway migration V11 have created_at populated with the migration timestamp.", "SYNTHETIC_DEMO samples (synthetic=true) are restricted strictly to the train split." ]
+  "sourcesMetadata" : {
+    "REAL_POSTGRES" : {
+      "origin" : "PostgreSQL editorial_articles (tables: articles, article_images, reactions, comments)",
+      "usableForEvaluation" : true,
+      "qualityLimitations" : "No historical text snapshots before moderation; reactions created prior to Flyway V11 share migration timestamp.",
+      "allowedUsage" : [ "train", "val", "test" ]
+    },
+    "PUBLIC_CORPUS" : {
+      "origin" : "External public article corpus file (data/raw/public_corpus.jsonl)",
+      "usableForEvaluation" : true,
+      "qualityLimitations" : "Domain and audience differ from EditorialWeb; author history falls back to default_new_author_approval_rate; approvalLabel or engagement metrics may be missing and masked.",
+      "allowedUsage" : [ "train", "val", "test" ]
+    },
+    "SYNTHETIC_DEMO" : {
+      "origin" : "Deterministic template-based generator (SyntheticDemoGenerator)",
+      "usableForEvaluation" : false,
+      "qualityLimitations" : "Artificial template texts and simulated distributions for cold-start and smoke testing only; never included in val or test.",
+      "allowedUsage" : [ "train" ]
+    }
+  },
+  "knownLimitations" : [ "Articles table has no text version history; exported title/content reflect the latest saved version.", "Reactions created before Flyway migration V11 have created_at populated with the migration timestamp.", "Engagement thresholds are currently configured statically in pipeline-config.yaml and should be calibrated on real train quantiles once enough real articles accumulate.", "SYNTHETIC_DEMO samples (synthetic=true) are restricted strictly to the train split." ]
 }
