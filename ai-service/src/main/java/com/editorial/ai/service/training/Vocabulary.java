@@ -26,7 +26,12 @@ public class Vocabulary {
     private int maxSize;
     private Map<String, Integer> tokenToId = new LinkedHashMap<>();
 
-    public static Vocabulary build(List<DatasetSample> trainSamples, TextPreprocessor preprocessor, int minFreq, int maxSize) {
+    public static Vocabulary build(
+            List<DatasetSample> trainSamples,
+            TextPreprocessor preprocessor,
+            int minFreq,
+            int maxSize
+    ) {
         if (maxSize < 3) throw new IllegalArgumentException("maxSize must be >= 3");
 
         Map<String, Integer> freq = new HashMap<>();

@@ -1,7 +1,4 @@
-# Конфигурация экспорта датасета и разметки таргетов EditorialWeb
-
 dataset:
-  # Реакции из com.editorial.article.model.enums.ReactionType
   reactions:
     positive:
       - LIKE
@@ -15,24 +12,19 @@ dataset:
       - CRYING
       - THINKING
       - FROZEN
-    # Какую метку времени реакции использовать для окна наблюдения:
     timestamp_field: created_at
 
   engagement:
-    observation_window_hours: 168 # 7 дней после published_at
+    observation_window_hours: 168 # 7 дней
     weights:
       w1_positive: 1.0
       w2_dislike: 1.5
       w3_comments: 2.0
     thresholds:
-      # score < medium_min -> LOW
-      # medium_min <= score < high_min -> MEDIUM
-      # score >= high_min -> HIGH
       medium_min: 5.0
       high_min: 25.0
 
   author_history:
-    # Значение author_approval_rate для нового автора (0 прошлых решений до created_at статьи)
     default_new_author_approval_rate: 0.5
     min_decided_articles: 1
 
